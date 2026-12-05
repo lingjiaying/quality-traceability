@@ -1,0 +1,14 @@
+<view class="tabbar">
+  <view class="tab {{active === 'entry' ? 'on' : ''}}" data-key="entry" bindtap="nav">
+    <text class="ico">◈</text><text class="txt">数据录入</text>
+  </view>
+  <view class="tab {{active === 'camera' ? 'on' : ''}}" data-key="camera" bindtap="nav">
+    <text class="ico">▣</text><text class="txt">过程拍照</text>
+  </view>
+  <view class="tab {{active === 'records' ? 'on' : ''}}" data-key="records" bindtap="nav">
+    <text class="ico">☰</text><text class="txt">记录查询</text>
+  </view>
+  <view class="tab {{active === 'settings' ? 'on' : ''}}" data-key="settings" bindtap="nav">
+    <text class="ico">⚙</text><text class="txt">基础设置</text>
+  </view>
+</view>

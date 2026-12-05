@@ -1,0 +1,54 @@
+<view class="page">
+  <view class="hero">
+    <view class="hero-left">
+      <text class="eyebrow">QUALITY CONTROL SYSTEM</text>
+      <text class="title"><text class="brand-dot"></text>{{systemName}}</text>
+      <text class="subtitle">工位 {{station}} · 设备 {{device}}</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">检测信息</view>
+    <text class="label">工件 SN</text>
+    <input class="field" value="{{sn}}" data-field="sn" bindinput="onInput" placeholder="SN-2026-0001" />
+
+    <text class="label">所属工序</text>
+    <picker mode="selector" range="{{stepNames}}" value="{{stepIndex}}" bindchange="onStepChange">
+      <view class="picker-value">{{stepNames[stepIndex]}}<text class="picker-arrow">▾</text></view>
+    </picker>
+
+    <text class="label">判据项</text>
+    <picker mode="selector" range="{{criterionNames}}" value="{{criterionIndex}}" bindchange="onCriterionChange">
+      <view class="picker-value">{{criterionNames[criterionIndex]}}<text class="picker-arrow">▾</text></view>
+    </picker>
+
+    <view class="standard">
+      <view class="standard-item"><text class="k">下限</text><text class="v">{{current.lower}}</text></view>
+      <view class="standard-item"><text class="k">上限</text><text class="v">{{current.upper}}</text></view>
+      <view class="standard-item"><text class="k">单位</text><text class="v">{{current.unit}}</text></view>
+    </view>
+    <text class="source">判据来源：{{current.source}}</text>
+  </view>
+
+  <view class="card">
+    <view class="card-title">实测录入</view>
+    <text class="label">实测值</text>
+    <input class="field measured" type="digit" value="{{measured}}" data-field="measured" bindinput="onInput" placeholder="请输入实测值" />
+    <text class="label">操作人</text>
+    <input class="field" value="{{operator}}" data-field="operator" bindinput="onInput" placeholder="录入员姓名" />
+  </view>
+
+  <view wx:if="{{verdict}}" class="verdict {{verdict}}">
+    <text class="v-icon">{{verdict === 'ok' ? '✓' : '✕'}}</text>
+    <view class="v-body">
+      <text class="v-title">{{verdictText}}</text>
+      <text class="v-sub">{{verdict === 'ok' ? '实测值在标准区间内，可提交并同步大屏' : '实测值超出标准区间，提交后将进入大屏预警闭环'}} · 偏差 {{deviation}}</text>
+    </view>
+  </view>
+
+  <text wx:if="{{errorMsg}}" class="error">{{errorMsg}}</text>
+
+  <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submit">提交并同步大屏</button>
+  <text class="tip">提交后数据立即写入云端，大屏自动刷新显示</text>
+
+</view>

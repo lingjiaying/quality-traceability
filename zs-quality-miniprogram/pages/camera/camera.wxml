@@ -1,0 +1,42 @@
+<view class="page">
+  <view class="hero">
+    <view class="hero-left">
+      <text class="eyebrow">PROCESS CAPTURE</text>
+      <text class="title">过程记录拍照</text>
+      <text class="subtitle">拍摄装调过程，自动同步至大屏</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">拍摄信息</view>
+    <text class="label">所属工序</text>
+    <picker mode="selector" range="{{stepNames}}" value="{{stepIndex}}" bindchange="onStepChange">
+      <view class="picker-value">{{stepNames[stepIndex]}}<text class="picker-arrow">▾</text></view>
+    </picker>
+    <text class="label">工件 SN</text>
+    <input class="field" value="{{sn}}" data-field="sn" bindinput="onInput" placeholder="SN-2026-0001" />
+    <text class="label">拍摄说明</text>
+    <input class="field" value="{{note}}" data-field="note" bindinput="onInput" placeholder="如：接线完成、装配特写" />
+    <text class="label">拍摄人</text>
+    <input class="field" value="{{operator}}" data-field="operator" bindinput="onInput" placeholder="录入员" />
+  </view>
+
+  <button class="btn-primary" loading="{{uploading}}" disabled="{{uploading}}" bindtap="takePhoto">▣ 拍照 / 选择图片上传</button>
+  <text class="tip">照片自动压缩到 720P（约100KB），每工序保留最近 {{keepPhotos}} 张</text>
+
+  <text wx:if="{{errorMsg}}" class="error">{{errorMsg}}</text>
+
+  <view class="card" style="margin-top:24rpx">
+    <view class="card-title">已上传照片（{{photos.length}}）</view>
+    <view wx:if="{{!loaded}}" class="state">正在加载…</view>
+    <view wx:elif="{{photos.length === 0}}" class="state">暂无照片，先拍一张吧</view>
+    <view wx:else class="grid">
+      <view class="cell" wx:for="{{photos}}" wx:key="id" data-url="{{item.url}}" bindtap="preview">
+        <image class="thumb" src="{{item.url}}" mode="aspectFill" />
+        <text class="cell-note">{{item.note}}</text>
+        <text class="cell-time">{{item.op}} · {{item.time}}</text>
+      </view>
+    </view>
+  </view>
+
+</view>

@@ -1,0 +1,37 @@
+.banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 52rpx 32rpx;
+  border-radius: 24rpx;
+  margin-bottom: 28rpx;
+  border: 1rpx solid;
+}
+.banner.ok { border-color: rgba(0,224,160,.45); background: linear-gradient(160deg, rgba(0,224,160,.18), rgba(0,224,160,.03)); }
+.banner.ng { border-color: rgba(255,92,92,.45); background: linear-gradient(160deg, rgba(255,92,92,.18), rgba(255,92,92,.03)); }
+
+.banner-icon {
+  display: flex;
+  width: 104rpx; height: 104rpx;
+  border-radius: 50%;
+  align-items: center; justify-content: center;
+  font-size: 56rpx; font-weight: 800;
+}
+.banner.ok .banner-icon { color: #00e0a0; background: rgba(0,224,160,.15); box-shadow: 0 0 32rpx rgba(0,224,160,.45); }
+.banner.ng .banner-icon { color: #ff7a7a; background: rgba(255,92,92,.15); box-shadow: 0 0 32rpx rgba(255,92,92,.45); }
+
+.banner-title { margin-top: 24rpx; font-size: 42rpx; font-weight: 800; }
+.banner.ok .banner-title { color: #00e0a0; }
+.banner.ng .banner-title { color: #ff7a7a; }
+.banner-sub { margin-top: 14rpx; color: #8fb8d9; font-size: 24rpx; line-height: 1.6; text-align: center; }
+
+.detail { padding: 12rpx 28rpx; }
+.row { display: flex; align-items: center; min-height: 76rpx; border-bottom: 1rpx solid rgba(77,166,255,.14); }
+.row:last-child { border-bottom: none; }
+.k { width: 160rpx; color: #7fa8cc; font-size: 26rpx; }
+.v { flex: 1; color: #e6f4ff; font-size: 28rpx; text-align: right; }
+.v.code { color: #4da6ff; font-weight: 700; }
+.v.wrap { white-space: normal; line-height: 1.5; }
+.v.strong { font-size: 34rpx; font-weight: 800; color: #00e5ff; }
+.v.green { color: #00e0a0; font-weight: 700; }
+.v.red { color: #ff7a7a; font-weight: 700; }

@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "过程记录拍照",
+  "usingComponents": {
+    "tabbar": "/components/tabbar/tabbar"
+  }
+}

@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>机电设备质量管控系统</title>
+<!--
+  ============================================================
+  用法：双击用浏览器打开本文件即可运行（无需服务器、无需联网）。
+  改数据：只改同目录下的 data.js，保存后刷新页面(F5)生效。
+  换图片：把图片放进 assets 文件夹，再到 data.js 的"图片表"里填路径。
+  ============================================================
+-->
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { height:100%; }
+  body {
+    font-family:"Microsoft YaHei","Source Han Sans","PingFang SC",sans-serif;
+    background:radial-gradient(1200px 700px at 70% -10%, #0d2340 0%, #060c18 60%, #04080f 100%);
+    color:#e6f1ff; overflow:hidden;
+  }
+  .app { display:flex; flex-direction:column; height:100vh; padding:14px 18px; gap:12px; }
+
+  /* 顶部 */
+  header { display:flex; align-items:center; gap:30px; }
+  .sys-name { font-size:24px; font-weight:800; letter-spacing:1px;
+    background:linear-gradient(90deg,#7fd0ff,#cfeaff); -webkit-background-clip:text; color:transparent; }
+  .meta { display:flex; gap:34px; margin-left:auto; }
+  .meta .item { text-align:center; }
+  .meta .k { font-size:12px; color:#5b8db8; margin-bottom:3px; }
+  .meta .v { font-size:18px; font-weight:700; color:#bcdcff; font-family:Consolas,monospace; }
+
+  /* 主体三栏 */
+  .main { flex:1; display:grid; grid-template-columns:300px 1fr 360px; gap:14px; min-height:0; }
+  .panel { background:rgba(10,28,52,.55); border:1px solid rgba(56,120,190,.28);
+    border-radius:10px; padding:14px 16px; display:flex; flex-direction:column; min-height:0;
+    box-shadow:inset 0 0 30px rgba(20,70,130,.12); }
+  .panel h2 { font-size:15px; color:#9fc8f0; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+  .panel h2::before { content:""; width:4px; height:15px; background:#2f8fe0; border-radius:2px; }
+
+  /* 工序步骤 */
+  .steps { overflow-y:auto; }
+  .step { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:8px;
+    margin-bottom:8px; cursor:pointer; transition:.15s; border:1px solid transparent; }
+  .step:hover { background:rgba(40,90,150,.25); }
+  .step .dot { width:18px; height:18px; border-radius:50%; border:2px solid #3a6f9f;
+    display:flex; align-items:center; justify-content:center; font-size:11px; color:#9fc8f0; flex-shrink:0; }
+  .step.done .dot { border-color:#27c28a; color:#27c28a; }
+  .step.active { background:linear-gradient(90deg,#155a9e33,#155a9e11); border-color:#2f8fe0; }
+  .step.active .dot { border-color:#7fd0ff; background:#7fd0ff; color:#04101f; }
+  .step .txt { font-size:14px; }
+  .step.active .txt { color:#cfeaff; font-weight:700; }
+
+  /* 判据表 */
+  table { width:100%; border-collapse:collapse; }
+  thead th { font-size:13px; color:#6fa3cf; font-weight:600; text-align:center; padding:10px 6px;
+    border-bottom:1px solid rgba(56,120,190,.3); }
+  tbody td { text-align:center; padding:13px 6px; font-size:14px; border-bottom:1px solid rgba(56,120,190,.12); }
+  tbody td:first-child { text-align:left; color:#cfe3f7; }
+  tbody tr:hover { background:rgba(40,90,150,.12); }
+  .num { font-family:Consolas,monospace; color:#bcdcff; }
+  .badge { display:inline-block; padding:3px 12px; border-radius:5px; font-size:12px; font-weight:700; }
+  .badge.ok { background:rgba(39,194,138,.18); color:#46e0a8; border:1px solid #27c28a55; }
+  .badge.ng { background:rgba(230,70,70,.20); color:#ff7a7a; border:1px solid #e6464688; }
+  tr.row-ng { background:rgba(230,70,70,.06); }
+  .sum { margin-top:auto; padding-top:14px; display:flex; gap:30px; font-size:13px; }
+  .sum b { font-size:18px; }
+  .sum .okn b { color:#46e0a8; } .sum .ngn b { color:#ff7a7a; }
+
+  /* 右侧 */
+  #trend { width:100%; height:150px; }
+  .legend { font-size:11px; color:#6fa3cf; margin:6px 0 10px; }
+  .alert { background:rgba(230,70,70,.12); border-left:3px solid #e64646; padding:6px 10px;
+    border-radius:4px; font-size:12px; color:#ffb0b0; margin-bottom:6px; }
+  .imgs { margin-top:10px; flex:1; overflow-y:auto; min-height:0; }
+  .img-item { display:flex; gap:10px; align-items:center; padding:7px; border-radius:8px; margin-bottom:8px;
+    background:rgba(10,30,55,.5); }
+  .img-item img { width:90px; height:64px; object-fit:cover; border-radius:6px; border:1px solid rgba(80,160,220,.4); background:#0a1830; }
+  .img-item .im-t { font-size:13px; color:#cfe3f7; }
+  .img-item .im-d { font-size:11px; color:#6fa3cf; margin-top:4px; }
+  ::-webkit-scrollbar{width:8px;height:8px} ::-webkit-scrollbar-thumb{background:#23486f;border-radius:4px}
+
+  /* ====== 质量追溯模块样式（新增，不影响原看板） ====== */
+  .viewnav { display:flex; gap:10px; margin-left:26px; }
+  .vbtn { background:rgba(20,55,95,.5); color:#9fc8f0; border:1px solid rgba(56,120,190,.4);
+    border-radius:7px; padding:8px 18px; font-size:14px; cursor:pointer; font-family:inherit; transition:.15s; }
+  .vbtn:hover { background:rgba(40,90,150,.5); color:#cfeaff; }
+  .vbtn.active { background:linear-gradient(90deg,#1c6cc0,#2f8fe0); color:#fff; border-color:#7fd0ff;
+    box-shadow:0 0 12px rgba(47,143,224,.4); font-weight:700; }
+  .trace-wrap { flex:1; display:none; flex-direction:column; gap:12px; min-height:0; }
+  .trace-wrap.show { display:flex; }
+  .main.hide { display:none; }
+  .t-stat { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+  .t-card { background:rgba(10,28,52,.55); border:1px solid rgba(56,120,190,.28); border-radius:10px;
+    padding:14px 18px; box-shadow:inset 0 0 30px rgba(20,70,130,.12); }
+  .t-card .tk { font-size:13px; color:#6fa3cf; }
+  .t-card .tv { font-size:26px; font-weight:800; color:#cfeaff; margin-top:6px; font-family:Consolas,monospace; }
+  .t-card.ok .tv { color:#46e0a8; } .t-card.ng .tv { color:#ff7a7a; }
+  .t-filter { background:rgba(10,28,52,.55); border:1px solid rgba(56,120,190,.28); border-radius:10px;
+    padding:12px 16px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .t-filter label { font-size:13px; color:#6fa3cf; display:flex; align-items:center; gap:6px; }
+  .t-filter select, .t-filter input { background:#0a1f3a; color:#cfe3f7; border:1px solid rgba(56,120,190,.4);
+    border-radius:6px; padding:7px 10px; font-size:13px; font-family:inherit; outline:none; }
+  .t-filter input { width:170px; }
+  .t-filter select:focus, .t-filter input:focus { border-color:#7fd0ff; }
+  .t-filter .fbtn { background:rgba(40,90,150,.4); color:#cfeaff; border:1px solid rgba(56,120,190,.4);
+    border-radius:6px; padding:7px 16px; cursor:pointer; font-size:13px; font-family:inherit; }
+  .t-filter .fbtn:hover { background:rgba(60,120,180,.5); }
+  .t-panel { flex:1; background:rgba(10,28,52,.55); border:1px solid rgba(56,120,190,.28); border-radius:10px;
+    padding:14px 16px; display:flex; flex-direction:column; min-height:0; }
+  .t-panel h2 { font-size:15px; color:#9fc8f0; margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+  .t-panel h2::before { content:""; width:4px; height:15px; background:#2f8fe0; border-radius:2px; }
+  .t-scroll { flex:1; overflow-y:auto; min-height:0; }
+  #traceBody td, #traceBody th { text-align:center; }
+  #traceBody td.code { color:#7fd0ff; font-family:Consolas,monospace; }
+  .t-empty { color:#5b8db8; font-size:13px; padding:30px; text-align:center; }
+
+  /* ====== 新增模块样式 ====== */
+  .ops{display:flex;align-items:center;gap:10px;margin-left:auto;}
+  .meta{margin-left:18px;}
+  .oprole{font-size:12px;color:#5b8db8;display:flex;align-items:center;gap:6px;}
+  .oprole select{background:#0a1f3a;color:#cfe3f7;border:1px solid rgba(56,120,190,.4);border-radius:6px;padding:5px 8px;font-size:12px;}
+  .roleName{font-size:12px;color:#7fd0ff;}
+  .obtn{background:rgba(20,55,95,.5);color:#9fc8f0;border:1px solid rgba(56,120,190,.4);border-radius:6px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:inherit;}
+  .obtn:hover{background:rgba(40,90,150,.5);color:#cfeaff;}
+  .syncState{font-size:11px;color:#5b8db8;}
+  .viewnav{margin-left:18px;flex-wrap:wrap;}
+  .ext-wrap{display:none;flex-direction:column;gap:12px;flex:1;min-height:0;}
+  .ext-wrap.show{display:flex;}
+  .chartbox{height:200px;} .chartbox canvas{width:100%;height:100%;}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .stat-grid .t-panel{min-height:230px;}
+  .ngtop{padding:4px 2px;} .ng-item{display:flex;justify-content:space-between;padding:11px 10px;border-bottom:1px solid rgba(56,120,190,.12);font-size:14px;color:#cfe3f7;}
+  .t-panel select{background:#0a1f3a;color:#cfeaff;border:1px solid rgba(56,120,190,.4);border-radius:6px;padding:5px 10px;font-size:13px;}
+  .t-filter select{background:#0a1f3a;color:#cfe3f7;border:1px solid rgba(56,120,190,.4);border-radius:6px;padding:7px 10px;font-size:13px;}
+  .pill{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;}
+  .p-wait{background:rgba(255,180,60,.18);color:#ffce6b;border:1px solid #b5821e;}
+  .p-fix{background:rgba(47,143,224,.18);color:#7fd0ff;border:1px solid #1c6cc0;}
+  .p-ok{background:rgba(39,194,138,.18);color:#46e0a8;border:1px solid #27c28a;}
+  .p-pass{background:rgba(39,194,138,.18);color:#46e0a8;border:1px solid #27c28a;}
+  .modal{display:none;position:fixed;inset:0;background:rgba(2,8,16,.7);z-index:50;align-items:center;justify-content:center;}
+  .modal.show{display:flex;} .mbox{background:#0b2340;border:1px solid #2f8fe0;border-radius:12px;width:440px;max-width:92vw;max-height:86vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.5);}
+  .modal.wide .mbox{width:760px;} .mhd{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid rgba(56,120,190,.3);font-size:15px;color:#cfeaff;font-weight:700;}
+  .mclose{cursor:pointer;color:#6fa3cf;} .mbd{padding:16px 18px;} .mft{padding:12px 18px;text-align:right;display:flex;gap:10px;justify-content:flex-end;border-top:1px solid rgba(56,120,190,.2);}
+  .mrow{margin-bottom:12px;} .mrow label{display:block;font-size:13px;color:#6fa3cf;margin-bottom:5px;}
+  .mrow input,.mrow select,.mrow textarea{width:100%;background:#0a1f3a;color:#cfe3f7;border:1px solid rgba(56,120,190,.4);border-radius:6px;padding:8px 10px;font-size:13px;font-family:inherit;box-sizing:border-box;}
+  .mrow textarea{min-height:64px;resize:vertical;}
+  .chain-hd{color:#cfeaff;font-size:14px;margin-bottom:10px;} .chain-tb th,.chain-tb td{font-size:13px;}
+  #toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);background:#1c6cc0;color:#fff;padding:10px 22px;border-radius:24px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.4);}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  #printWrap{display:none;}
+  .rp{background:#fff;color:#111;padding:30px 34px;font-family:"Microsoft YaHei",serif;}
+  .rp h1{text-align:center;font-size:22px;border-bottom:2px solid #1c6cc0;padding-bottom:10px;color:#0b2340;}
+  .rp-meta{display:flex;flex-wrap:wrap;gap:18px 30px;margin:14px 0;font-size:13px;color:#333;}
+  .rp-sum{font-size:14px;background:#f2f6fb;padding:10px 14px;border-radius:6px;margin-bottom:14px;}
+  .rp-tb{width:100%;border-collapse:collapse;font-size:12px;}
+  .rp-tb th,.rp-tb td{border:1px solid #c7d4e3;padding:6px 8px;text-align:center;color:#222;}
+  .rp-tb th{background:#eaf1f9;} .rp-sign{margin-top:24px;font-size:13px;color:#333;display:flex;justify-content:space-between;}
+  @media print{ body *{visibility:hidden;} #printWrap,#printWrap *{visibility:visible;} #printWrap{display:block;position:absolute;left:0;top:0;width:100%;} }
+
+  /* ====== 定稿右上角 + 齿轮设置面板 ====== */
+  .ops{gap:12px;}
+  .station{font-size:13px;color:#8fb8dd;white-space:nowrap;} .station b{color:#bcdcff;font-family:Consolas,monospace;}
+  .clock{font-size:13px;color:#bcdcff;font-family:Consolas,monospace;white-space:nowrap;letter-spacing:.5px;}
+  .gear{font-size:18px;color:#9fc8f0;background:none;border:1px solid rgba(56,120,190,.4);border-radius:8px;width:34px;height:34px;cursor:pointer;}
+  .gear:hover{color:#cfeaff;background:rgba(40,90,150,.4);}
+  .roleTag{font-size:13px;color:#7fd0ff;background:rgba(47,143,224,.18);border:1px solid #1c6cc0;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-weight:700;}
+  .mask2{display:none;position:fixed;inset:0;background:rgba(2,8,16,.6);z-index:55;}
+  .mask2.show{display:block;}
+  .setpanel{position:fixed;top:0;right:0;height:100%;width:330px;max-width:92vw;background:#0b2340;border-left:1px solid #2f8fe0;box-shadow:-10px 0 40px rgba(0,0,0,.5);z-index:56;transform:translateX(100%);transition:.22s;overflow:auto;}
+  .setpanel.show{transform:none;}
+  .sphd{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid rgba(56,120,190,.3);color:#cfeaff;font-weight:700;}
+  .spbd{padding:16px 18px;}
+  .spgrp{margin-bottom:20px;} .spgrp label{display:block;font-size:13px;color:#6fa3cf;margin-bottom:8px;}
+  .spgrp select{width:100%;background:#0a1f3a;color:#cfe3f7;border:1px solid rgba(56,120,190,.4);border-radius:6px;padding:8px 10px;font-size:13px;font-family:inherit;outline:none;}
+  .tabs{display:flex;border:1px solid rgba(56,120,190,.4);border-radius:6px;overflow:hidden;margin-bottom:10px;}
+  .tabs button{flex:1;border:0;background:#0a1f3a;color:#9fc8f0;padding:7px;cursor:pointer;font-size:13px;font-family:inherit;}
+  .tabs button.on{background:#1c6cc0;color:#fff;}
+  .hide{display:none;}
+
+  /* ====== 看板方框自由拖动 + 缩放（仅看板三栏，不改原布局结构） ====== */
+  .main .panel { position:relative; }
+  .main .panel > h2 { cursor:move; user-select:none; }
+  .main .panel .grip { position:absolute; right:0; bottom:0; width:18px; height:18px;
+    cursor:nwse-resize; opacity:.7;
+    background:linear-gradient(135deg,transparent 50%,#2f8fe0 50%); border-radius:0 0 10px 0; }
+  .main .panel .grip:hover { opacity:1; }
+  .main .panel.floatd { box-shadow:0 12px 32px rgba(0,0,0,.5); }
+  .main .panel.dragging { outline:2px dashed #2f8fe0; outline-offset:-2px; }
+
+  /* ====== 本轮增量①：合格/超差单行，不与相邻列重叠 ====== */
+  .badge{white-space:nowrap;display:inline-block}
+  .main table th:nth-child(6),.main table td:nth-child(6){white-space:nowrap;width:1%}
+  .main table td,.main table th{vertical-align:middle}
+
+  /* ====== 左侧工序流程：立体玻璃版（立体节点 + 渐变淡出竖线 + 玻璃卡片 + 状态胶囊，无三角箭头） ====== */
+#mainView > .panel:first-of-type{display:flex;flex-direction:column}
+#mainView .steps{flex:1;overflow-y:auto;padding:4px 8px 4px 4px}
+#mainView .steps .step{position:relative;display:flex;align-items:stretch;gap:14px;
+  padding:0 0 20px 0;margin:0;border:0;border-radius:0;background:transparent !important;cursor:pointer;transition:.2s}
+#mainView .steps .step:last-child{padding-bottom:4px}
+
+/* 轨道：渐变淡出竖线（无三角箭头） */
+#mainView .steps .rail{position:relative;flex:none;width:34px;display:flex;justify-content:center}
+#mainView .steps .rail::after{content:"";position:absolute;top:36px;bottom:-20px;width:2px;border-radius:2px;
+  background:linear-gradient(180deg,rgba(90,140,220,.55),rgba(90,140,220,.05))}
+#mainView .steps .step:last-child .rail::after{display:none}
+#mainView .steps .step.active .rail::after{background:linear-gradient(180deg,#2f8fe0,rgba(47,143,224,.05))}
+
+/* 立体节点（带高光的玻璃圆球） */
+#mainView .steps .dot{position:relative;z-index:2;width:34px;height:34px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:14px;color:#a9c8f5;flex-shrink:0;
+  background:radial-gradient(circle at 32% 28%,#2a4d85,#12294d 62%,#0b1a33);
+  border:1px solid rgba(140,185,255,.28);
+  box-shadow:0 6px 14px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.14);transition:.22s}
+#mainView .steps .step.active .dot{color:#fff;border-color:rgba(150,200,255,.6);
+  background:radial-gradient(circle at 32% 28%,#5b9bff,#2f8fe0 58%,#1b6bb8);
+  box-shadow:0 0 0 5px rgba(47,143,224,.16),0 8px 20px rgba(47,143,224,.5),inset 0 1px 0 rgba(255,255,255,.35)}
+#mainView .steps .step.done .dot{color:#7ef0b0;border-color:rgba(90,220,160,.45);
+  background:radial-gradient(circle at 32% 28%,#1f7a58,#0f3d2e 62%,#0a2a20);
+  box-shadow:0 6px 14px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12)}
+
+/* 玻璃文字卡片（立体 + 悬停轻微抬起） */
+#mainView .steps .txt{flex:1;padding:13px 15px;border-radius:14px;font-size:14px;line-height:1.65;
+  color:#dce9ff;word-break:break-all;transition:.22s;transform:translateZ(0);font-weight:400;
+  background:linear-gradient(150deg,rgba(38,72,124,.55),rgba(16,36,68,.75));
+  border:1px solid rgba(130,180,255,.16);backdrop-filter:blur(6px);
+  box-shadow:0 10px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
+#mainView .steps .step:hover .txt{transform:translateX(4px) translateY(-1px);
+  border-color:rgba(150,200,255,.35);box-shadow:0 14px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+#mainView .steps .step.active .txt{color:#fff;font-weight:700;border-color:rgba(90,155,255,.55);
+  background:linear-gradient(150deg,rgba(45,95,175,.65),rgba(20,45,85,.8));
+  box-shadow:0 14px 30px rgba(47,143,224,.28),inset 0 1px 0 rgba(255,255,255,.14)}
+#mainView .steps .txt b{color:#bcd9ff}
+
+/* 状态胶囊 */
+#mainView .steps .st{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:999px;
+  font-size:11px;font-weight:600;vertical-align:1px;white-space:nowrap}
+#mainView .steps .st-cur{background:rgba(47,143,224,.25);color:#bcd9ff;border:1px solid rgba(90,155,255,.45)}
+#mainView .steps .st-done{background:rgba(20,90,60,.35);color:#7ef0b0;border:1px solid rgba(90,220,160,.35)}
+
+/* ===== 防错标签/拦截提示样式 ===== */
+.st.st-ok{background:rgba(20,90,60,.4)!important;color:#7ef0b0!important;border:1px solid rgba(90,220,160,.5)!important}
+.st.st-lock{background:rgba(120,30,50,.42)!important;color:#ffb3c1!important;border:1px solid rgba(255,120,150,.55)!important}
+.step.blocked{opacity:.94}
+.step.blocked .dot{background:radial-gradient(circle at 35% 30%,rgba(255,150,170,.95),rgba(120,28,48,.95))!important;color:#fff!important;border-color:rgba(255,120,150,.6)!important;box-shadow:0 0 10px rgba(255,80,110,.45)!important}
+.lock-toast{position:fixed;top:16%;left:50%;transform:translate(-50%,-14px);z-index:99999;
+  background:linear-gradient(135deg,rgba(128,26,46,.97),rgba(66,14,26,.97));
+  color:#ffd4dc;border:1px solid rgba(255,120,150,.65);border-radius:12px;
+  padding:13px 26px;font-size:15px;font-weight:600;letter-spacing:.5px;
+  box-shadow:0 12px 34px rgba(255,60,90,.4);opacity:0;pointer-events:none;transition:.25s ease}
+.lock-toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+<body>
+<div class="app">
+  <header>
+    <div class="sys-name" id="sysName"></div>
+  <nav class="viewnav">
+    <button class="vbtn active" id="btnBoard" onclick="switchTab('board')">质量看板</button>
+    <button class="vbtn" id="btnTrace" onclick="switchTab('trace')">质量追溯</button>
+    <button class="vbtn" id="btnStats" onclick="switchTab('stats')">统计分析</button>
+    <button class="vbtn" id="btnAlert" onclick="switchTab('alert')">预警闭环</button>
+    <button class="vbtn" id="btnWip" style="display:none" onclick="switchTab('wip')">工件档案</button>
+    <button class="vbtn" id="btnLog" style="display:none" onclick="switchTab('log')">操作日志</button>
+    <button class="vbtn" id="btnReport" style="display:none" onclick="switchTab('report')">报告中心</button>
+  </nav>
+    <div class="ops">
+      <span class="station">工位 <b id="station">—</b></span>
+      <span class="clock" id="clock" title="当前时间">—</span>
+      <button class="gear" id="gearBtn" title="设置" onclick="openSettings()">⚙</button>
+      <span class="roleTag" id="roleTag" title="当前角色" onclick="openSettings()">查</span>
+    </div>
+  </header>
+
+  <div class="main" id="mainView">
+    <!-- 左：工序 -->
+    <section class="panel">
+      <h2>工序步骤</h2>
+      <div class="steps" id="steps"></div>
+    </section>
+
+    <!-- 中：判据自检表 -->
+    <section class="panel">
+      <h2 id="tabTitle">量化判据自检表格</h2>
+      <table>
+        <thead><tr>
+          <th>判据项</th><th>标准上限</th><th>标准下限</th><th>实测值</th><th>偏差值</th><th>结果</th><th>参数来源</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="sum">
+        <div>总检测项：<b id="cTotal">0</b></div>
+        <div class="okn">合格项：<b id="cOk">0</b></div>
+        <div class="ngn">超差项：<b id="cNg" style="color:#ff7a7a">0</b></div>
+      </div>
+    </section>
+
+    <!-- 右：趋势 + 过程图片 -->
+    <section class="panel">
+      <h2>趋势图与过程记录</h2>
+      <div class="legend">绿色：合格；红色：超差；虚线：标准上限 / 下限</div>
+      <canvas id="trend"></canvas>
+      <div id="alerts"></div>
+      <h2 style="margin-top:14px">过程记录</h2>
+      <div class="imgs" id="imgs"></div>
+    </section>
+  </div>
+
+    <!-- ====== 质量追溯视图（新增） ====== -->
+    <div class="trace-wrap" id="traceView">
+      <div class="t-stat">
+        <div class="t-card"><div class="tk">追溯记录总数</div><div class="tv" id="tTotal">0</div></div>
+        <div class="t-card ok"><div class="tk">合格记录</div><div class="tv" id="tOk">0</div></div>
+        <div class="t-card ng"><div class="tk">超差记录</div><div class="tv" id="tNg">0</div></div>
+        <div class="t-card"><div class="tk">涉及工序</div><div class="tv" id="tOp">0</div></div>
+      </div>
+      <div class="t-filter">
+        <label>设备编号 <select id="fDevice"></select></label>
+        <label>工序 <select id="fOp"></select></label>
+        <label>结果 <select id="fResult">
+          <option value="">全部</option><option value="ok">合格</option><option value="ng">超差</option>
+        </select></label>
+        <label>追溯码/判据项 <input id="fKey" placeholder="输入关键字回车查询" onkeydown="if(event.key==='Enter')renderTrace()"></label>
+        <button class="fbtn" onclick="renderTrace()">查询</button>
+        <button class="fbtn" onclick="exportTrace()">导出CSV</button>
+        <button class="fbtn" onclick="resetFilter()">重置</button>
+      </div>
+      <div class="t-panel">
+        <h2>质量追溯记录明细</h2>
+        <div class="t-scroll">
+          <table>
+            <thead><tr>
+              <th>追溯码</th><th>采集时间</th><th>设备编号</th><th>工序</th><th>判据项</th>
+              <th>标准区间</th><th>实测值</th><th>偏差</th><th>结果</th><th>操作人</th><th>参数来源</th>
+            </tr></thead>
+            <tbody id="traceBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== 统计分析 ====== -->
+    <div class="ext-wrap" id="statsView">
+      <div class="t-stat">
+        <div class="t-card"><div class="tk">追溯记录总数</div><div class="tv" id="sTotal">0</div></div>
+        <div class="t-card ok"><div class="tk">整体合格率</div><div class="tv" id="sRate">0%</div></div>
+        <div class="t-card ng"><div class="tk">超差记录</div><div class="tv" id="sNg">0</div></div>
+        <div class="t-card"><div class="tk">在管工件数</div><div class="tv" id="sWip">0</div></div>
+      </div>
+      <div class="stat-grid">
+        <div class="t-panel"><h2>各工序合格率</h2><div class="chartbox"><canvas id="opRate"></canvas></div></div>
+        <div class="t-panel"><h2>超差判据项 TOP</h2><div id="ngTop" class="ngtop"></div></div>
+      </div>
+      <div class="t-panel"><h2>SPC 控制图（实测值 vs 标准上下限）
+        <select id="spcSel" onchange="renderSPC()" style="margin-left:auto"></select></h2>
+        <div class="chartbox"><canvas id="spcCv"></canvas></div></div>
+    </div>
+
+    <!-- ====== 预警闭环 ====== -->
+    <div class="ext-wrap" id="alertView">
+      <div class="t-stat">
+        <div class="t-card ng"><div class="tk">待处理</div><div class="tv" id="aWait">0</div></div>
+        <div class="t-card"><div class="tk">返修中</div><div class="tv" id="aFix">0</div></div>
+        <div class="t-card ok"><div class="tk">复检合格</div><div class="tv" id="aReok">0</div></div>
+        <div class="t-card ok"><div class="tk">已放行</div><div class="tv" id="aPass">0</div></div>
+      </div>
+      <div class="t-panel"><h2>超差闭环处理</h2><div class="t-scroll"><table>
+        <thead><tr><th>追溯码</th><th>采集时间</th><th>工件SN</th><th>工序</th><th>判据项</th><th>标准区间</th><th>实测值</th><th>闭环状态</th><th>操作</th></tr></thead>
+        <tbody id="alertBody"></tbody></table></div></div>
+    </div>
+
+    <!-- ====== 工件档案 ====== -->
+    <div class="ext-wrap" id="wipView">
+      <div class="t-filter"><b style="color:#9fc8f0">工件主数据（一物一码 / 按SN查全链路）</b>
+        <button class="fbtn" data-perm="canEdit" onclick="addWip()" style="margin-left:auto">＋ 新增工件</button></div>
+      <div class="t-panel"><h2>工件清单</h2><div class="t-scroll"><table>
+        <thead><tr><th>SN追溯码</th><th>工件名称</th><th>设备编号</th><th>批次</th><th>当前工序</th><th>状态</th><th>录入人</th><th>操作</th></tr></thead>
+        <tbody id="wipBody"></tbody></table></div></div>
+    </div>
+
+    <!-- ====== 操作日志 ====== -->
+    <div class="ext-wrap" id="logView">
+      <div class="t-panel"><h2>操作日志 / 审计（自动记录录入·审核·导入·改值改前改后）</h2>
+        <div class="t-scroll"><table>
+        <thead><tr><th>时间</th><th>操作人</th><th>角色</th><th>动作</th><th>对象</th><th>变更详情</th></tr></thead>
+        <tbody id="logBody"></tbody></table></div></div>
+    </div>
+
+    <!-- ====== 报告中心 ====== -->
+    <div class="ext-wrap" id="reportView">
+      <div class="t-filter">
+        <label>选择工件 <select id="rpSel"></select></label>
+        <button class="fbtn" onclick="genReport()">生成报告</button>
+        <button class="fbtn" onclick="printReport()">打印 / 导出PDF</button>
+        <button class="fbtn" data-perm="canExport" onclick="exportReportCSV()">导出CSV</button>
+      </div>
+      <div class="t-panel"><div class="t-scroll"><div id="reportArea" class="t-empty">选择工件后点“生成报告”</div></div></div>
+    </div>
+
+    <!-- 弹层 / 提示 / 导入 / 打印 -->
+    <div class="modal" id="mModal"><div class="mbox">
+      <div class="mhd"><span id="mTitle"></span><span class="mclose" onclick="mClose()">✕</span></div>
+      <div class="mbd" id="mBody"></div>
+      <div class="mft"><button class="fbtn" id="mOk" onclick="mOk()">确定</button>
+        <button class="fbtn" onclick="mClose()">取消</button></div>
+    </div></div>
+    <div id="toast"></div>
+    <input type="file" id="importFile" accept=".csv" style="display:none" onchange="onImportFile(event)">
+  <div class="mask2" id="setMask" onclick="closeSettings()"></div>
+  <aside class="setpanel" id="setPanel">
+    <div class="sphd"><b>设置</b><span class="mclose" onclick="closeSettings()">✕</span></div>
+    <div class="spbd">
+      <div class="spgrp"><label>功能模块</label>
+        <div class="tabs" style="flex-wrap:wrap;gap:0;margin-bottom:0">
+          <button onclick="switchTab('wip');closeSettings()">工件档案</button>
+          <button onclick="switchTab('log');closeSettings()">操作日志</button>
+          <button onclick="switchTab('report');closeSettings()">报告中心</button>
+        </div></div>
+      <div class="spgrp"><label>界面布局</label>
+        <button class="fbtn" onclick="resetDashLayout()">复位方框布局</button>
+        <span class="syncState" style="margin-left:8px">拖乱了点一下，回到整齐三栏</span></div>
+      <div class="spgrp"><label>角色（切换后录入/审核按钮自动显隐）</label>
+        <select id="roleSel" onchange="onRoleChange()">
+          <option value="录入员">录入员</option><option value="审核员">审核员</option><option value="查看员">查看员</option>
+        </select></div>
+      <div class="spgrp"><label>数据模式</label>
+        <select id="modeSel" onchange="onModeChange()"><option value="local">本地模式</option><option value="cloud">云端模式</option></select></div>
+      <div class="spgrp hide" id="syncBox"><label>云端同步</label>
+        <button class="fbtn" onclick="doSync()">立即同步</button>
+        <span id="syncState" class="syncState" style="margin-left:8px"></span></div>
+      <div class="spgrp"><label>数据维护</label>
+        <div class="tabs" id="dtabs">
+          <button class="on" data-t="import">导入</button><button data-t="export">导出</button></div>
+        <div id="paneImport">
+          <button class="fbtn" onclick="importCSV()">选择 CSV 文件导入</button>
+          <button class="fbtn" onclick="exportTemplate()" style="margin-left:8px">下载导入模板</button></div>
+        <div id="paneExport" class="hide">
+          <select id="expScope" style="margin-bottom:8px"><option value="all">全部数据</option><option value="ng">仅超差项</option></select>
+          <button class="fbtn" onclick="exportByScope()">导出 CSV</button></div>
+      </div>
+    </div>
+  </aside>
+    <div id="printWrap"></div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="workbuddy-config.js"></script>
+<script src="data.js"></script>
+<script>
+const D = window.APP_DATA || {};
+let curOP = D.meta && D.meta["当前工序"];
+const enabledSteps = (D["工序表"]||[]).filter(s => s["启用"] !== "否");
+
+/* 顶部信息 */
+document.getElementById("sysName").textContent = D.meta ? D.meta["系统名称"] : "机电设备质量管控系统";
+document.getElementById("station").textContent = (D.meta&&D.meta["工位代号"])||"—";
+
+/* 实时时钟：当前日期 时间 星期，每秒刷新 */
+function updateClock(){
+  var d=new Date();
+  var wk=["周日","周一","周二","周三","周四","周五","周六"][d.getDay()];
+  function p(n){return ("0"+n).slice(-2);}
+  document.getElementById("clock").textContent =
+    d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+
+    p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());
+}
+updateClock(); setInterval(updateClock,1000);
+
+/* ===================== 防错：工序放行判定 + 流转拦截 ===================== */
+function opRelease(code){
+  const rows=(D["判据表"]||[]).filter(r=>r["所属工序"]===code);
+  let total=rows.length, bad=0, empty=0;
+  rows.forEach(r=>{
+    const m=r["实测值"];
+    if(m===""||m===null||m===undefined||isNaN(+m)){ empty++; return; }
+    if(!compute(r).ok) bad++;
+  });
+  return {total, bad, empty, ok: total>0 && bad===0 && empty===0};
+}
+function lockMsg(code){
+  const r=opRelease(code);
+  if(r.empty) return code+" 有 "+r.empty+" 项未填实测值，禁止流转";
+  return code+" 存在 "+r.bad+" 项超差，禁止流转";
+}
+function showLockToast(msg){
+  let t=document.getElementById("lockToast");
+  if(!t){ t=document.createElement("div"); t.id="lockToast"; t.className="lock-toast"; document.body.appendChild(t); }
+  t.textContent="防错拦截 | "+msg;
+  t.classList.add("show");
+  clearTimeout(t._h); t._h=setTimeout(function(){t.classList.remove("show");},2800);
+}
+
+function renderSteps(){
+  const wrap=document.getElementById("steps"); wrap.innerHTML="";
+  const curIdx=enabledSteps.findIndex(s=>s["编号"]===curOP);
+  enabledSteps.forEach(function(s,idx){
+    const active = idx===curIdx;
+    const rel = opRelease(s["编号"]);
+    let st;
+    if(rel.ok){ st='<span class="st st-ok">可放行</span>'; }
+    else { st='<span class="st st-lock">锁定 '+(rel.bad?rel.bad+"项超差":rel.empty+"项未填")+'</span>'; }
+    const el=document.createElement("div");
+    el.className="step"+(active?" active":(rel.ok?" done":" blocked"));
+    el.innerHTML='<div class="rail"><div class="dot">'+(rel.ok?"✓":"!")+'</div></div>'
+      +'<div class="txt"><b>'+s["编号"]+'</b> · '+s["名称"]+st+'</div>';
+    el.onclick=function(){
+      if(idx>curIdx){                       /* 向后续工序前进时设防错卡口 */
+        for(let k=curIdx;k<idx;k++){
+          const c=enabledSteps[k];
+          if(!opRelease(c["编号"]).ok){ showLockToast(lockMsg(c["编号"])); return; }
+        }
+      }
+      curOP=s["编号"]; renderSteps(); renderTable(); drawTrend(); renderImages();
+    };
+    wrap.appendChild(el);
+  });
+}
+
+function compute(r){
+  const lo=+r["下限"], hi=+r["上限"], m=+r["实测值"];
+  const dev = +(m-lo).toFixed(4);
+  const ok = m>=lo && m<=hi;
+  return {dev, ok};
+}
+
+function renderTable(){
+  const name=(enabledSteps.find(s=>s["编号"]===curOP)||{}).name||curOP;
+  document.getElementById("tabTitle").textContent="量化判据自检表格 · 当前工序："+name;
+  const tb=document.getElementById("tbody"); tb.innerHTML="";
+  const rows=(D["判据表"]||[]).filter(r=>r["所属工序"]===curOP);
+  let ok=0,ng=0;
+  rows.forEach(r=>{
+    const c=compute(r); c.ok?ok++:ng++;
+    const tr=document.createElement("tr"); if(!c.ok) tr.className="row-ng";
+    tr.innerHTML=
+      '<td>'+r["判据项"]+'</td>'+
+      '<td class="num">'+r["上限"]+'</td>'+
+      '<td class="num">'+r["下限"]+'</td>'+
+      '<td class="num">'+r["实测值"]+'</td>'+
+      '<td class="num">'+(c.dev>0?"+":"")+c.dev+'</td>'+
+      '<td><span class="badge '+(c.ok?"ok":"ng")+'">'+(c.ok?"✓ 合格":"✕ 超差")+'</span></td>'+
+      '<td class="num" style="color:#5b8db8">▲</td>';
+    tb.appendChild(tr);
+  });
+  document.getElementById("cTotal").textContent=rows.length;
+  document.getElementById("cOk").textContent=ok;
+  document.getElementById("cNg").textContent=ng;
+}
+
+function drawTrend(){
+  const cv=document.getElementById("trend");
+  const dpr=window.devicePixelRatio||1;
+  cv.width=cv.clientWidth*dpr; cv.height=cv.clientHeight*dpr;
+  const x=cv.getContext("2d"); x.scale(dpr,dpr);
+  const W=cv.clientWidth,H=cv.clientHeight,padL=34,padR=12,padT=14,padB=20;
+  x.clearRect(0,0,W,H);
+  const rows=(D["判据表"]||[]).filter(r=>r["所属工序"]===curOP).map(compute2);
+  function compute2(r){const c=compute(r);return{...r,dev:c.dev,ok:c.ok};}
+  if(rows.length===0)return;
+  const vals=rows.flatMap(r=>[r["上限"],r["下限"],+r["实测值"]]);
+  const vMin=Math.min.apply(0,vals), vMax=Math.max.apply(0,vals);
+  const pad=(vMax-vMin)*0.15||1;
+  const lo=vMin-pad, hi=vMax+pad;
+  const X=i=>padL+(W-padL-padR)*(rows.length===1?0.5:i/(rows.length-1));
+  const Y=v=>padT+(H-padT-padB)*(1-(v-lo)/(hi-lo));
+  // 网格
+  x.strokeStyle="rgba(56,120,190,.18)"; x.lineWidth=1; x.font="10px Consolas"; x.fillStyle="#5b8db8";
+  for(let g=0;g<=3;g++){const v=lo+(hi-lo)*g/3, y=Y(v);
+    x.beginPath();x.moveTo(padL,y);x.lineTo(W-padR,y);x.stroke();
+    x.fillText(v.toFixed(3),2,y+3);}
+  // 标准带（上下限之间的浅色区）按各项平均近似省略；画每点上下限虚线
+  rows.forEach((r,i)=>{
+    x.setLineDash([4,3]); x.strokeStyle="rgba(120,180,230,.45)";
+    [r["上限"],r["下限"]].forEach(b=>{x.beginPath();
+      const xx=X(i);x.moveTo(xx-10,Y(b));x.lineTo(xx+10,Y(b));x.stroke();});
+    x.setLineDash([]);
+  });
+  // 折线
+  x.strokeStyle="#7fd0ff"; x.lineWidth=2; x.beginPath();
+  rows.forEach((r,i)=>{const px=X(i),py=Y(+r["实测值"]); i?x.lineTo(px,py):x.moveTo(px,py);});
+  x.stroke();
+  // 点
+  rows.forEach((r,i)=>{const px=X(i),py=Y(+r["实测值"]);
+    x.fillStyle=r.ok?"#46e0a8":"#ff6b6b"; x.beginPath();x.arc(px,py,5,0,7);x.fill();
+    x.strokeStyle="#04101f";x.lineWidth=1.5;x.stroke();});
+}
+
+function renderImages(){
+  const alerts=document.getElementById("alerts"); alerts.innerHTML="";
+  (D["判据表"]||[]).filter(r=>r["所属工序"]===curOP && !compute(r).ok).forEach(r=>{
+    const a=document.createElement("div"); a.className="alert";
+    a.textContent="⚠ 超差提醒："+r["判据项"]+"，实测值 "+r["实测值"];
+    alerts.appendChild(a);
+  });
+  const wrap=document.getElementById("imgs"); wrap.innerHTML="";
+  const list=(D["图片表"]||[]).filter(p=>p["所属工序"]===curOP);
+  if(list.length===0){wrap.innerHTML='<div style="color:#5b8db8;font-size:12px">（本工序暂无过程记录图片）</div>';}
+  list.forEach(p=>{
+    const el=document.createElement("div"); el.className="img-item";
+    el.innerHTML='<img src="'+p["路径"]+'" onerror="this.style.opacity=.3;this.alt=\'图片未找到\'">'+
+      '<div><div class="im-t">'+p["说明"]+'</div><div class="im-d">'+p["时间"]+'</div></div>';
+    wrap.appendChild(el);
+  });
+}
+
+function init(){renderSteps();renderTable();drawTrend();renderImages();}
+window.addEventListener("resize",drawTrend);
+init();
+
+/* ===================== 质量追溯模块（新增，独立逻辑，不动上方代码） ===================== */
+function switchView(v){
+  var board = v==="board";
+  document.getElementById("mainView").classList.toggle("hide", !board);
+  document.getElementById("traceView").classList.toggle("show", !board);
+  document.getElementById("btnBoard").classList.toggle("active", board);
+  document.getElementById("btnTrace").classList.toggle("active", !board);
+  if(!board) initTrace();
+}
+function traceCompute(r){
+  var lo=+r["下限"], hi=+r["上限"], m=+r["实测值"];
+  var dev=+(m-lo).toFixed(4), ok=(m>=lo && m<=hi);
+  return {dev:dev, ok:ok};
+}
+function fillSelect(id, items, allLabel){
+  var sel=document.getElementById(id); sel.innerHTML="";
+  var o0=document.createElement("option"); o0.value=""; o0.textContent=allLabel; sel.appendChild(o0);
+  items.forEach(function(it){var o=document.createElement("option"); o.value=it; o.textContent=it; sel.appendChild(o);});
+}
+var traceInited=false;
+function initTrace(){
+  if(traceInited) { renderTrace(); return; }
+  var recs=(D["追溯记录"]||[]);
+  var devs=[], ops=[], seen1={}, seen2={};
+  recs.forEach(function(r){
+    if(r["设备编号"]&&!seen1[r["设备编号"]]){seen1[r["设备编号"]]=1;devs.push(r["设备编号"]);}
+    var on=r["工序名称"]||r["所属工序"];
+    if(on&&!seen2[on]){seen2[on]=1;ops.push(r["所属工序"]+" "+on);}
+  });
+  fillSelect("fDevice",devs,"全部设备");
+  fillSelect("fOp",ops,"全部工序");
+  traceInited=true;
+  renderTrace();
+}
+function getFiltered(){
+  var fd=document.getElementById("fDevice").value;
+  var fo=document.getElementById("fOp").value.split(" ")[0];
+  var fr=document.getElementById("fResult").value;
+  var fk=document.getElementById("fKey").value.trim().toLowerCase();
+  return (D["追溯记录"]||[]).filter(function(r){
+    if(fd && r["设备编号"]!==fd) return false;
+    if(fo && r["所属工序"]!==fo) return false;
+    var c=traceCompute(r);
+    if(fr==="ok"&&!c.ok) return false;
+    if(fr==="ng"&&c.ok) return false;
+    if(fk){ var hay=((r["追溯码"]||"")+(r["判据项"]||"")).toLowerCase(); if(hay.indexOf(fk)<0) return false; }
+    return true;
+  });
+}
+function renderTrace(){
+  var rows=getFiltered();
+  var tb=document.getElementById("traceBody"); tb.innerHTML="";
+  var ok=0,ng=0,opset={};
+  rows.forEach(function(r){
+    var c=traceCompute(r); c.ok?ok++:ng++; opset[r["所属工序"]]=1;
+    var tr=document.createElement("tr"); if(!c.ok) tr.className="row-ng";
+    tr.innerHTML=
+      '<td class="code">'+r["追溯码"]+'</td>'+
+      '<td class="num" style="color:#8fb8dd">'+r["采集时间"]+'</td>'+
+      '<td class="num">'+r["设备编号"]+'</td>'+
+      '<td>'+(r["工序名称"]||r["所属工序"])+'</td>'+
+      '<td style="text-align:left;color:#cfe3f7">'+r["判据项"]+'</td>'+
+      '<td class="num">['+r["下限"]+', '+r["上限"]+'] '+(r["单位"]||"")+'</td>'+
+      '<td class="num">'+r["实测值"]+'</td>'+
+      '<td class="num">'+(c.dev>0?"+":"")+c.dev+'</td>'+
+      '<td><span class="badge '+(c.ok?"ok":"ng")+'">'+(c.ok?"✓ 合格":"✕ 超差")+'</span></td>'+
+      '<td>'+(r["操作人"]||"—")+'</td>'+
+      '<td style="color:#6fa3cf">'+(r["参数来源"]||"—")+'</td>';
+    tb.appendChild(tr);
+  });
+  if(rows.length===0){ tb.innerHTML='<tr><td colspan="11" class="t-empty">没有符合筛选条件的追溯记录</td></tr>'; }
+  document.getElementById("tTotal").textContent=rows.length;
+  document.getElementById("tOk").textContent=ok;
+  document.getElementById("tNg").textContent=ng;
+  document.getElementById("tOp").textContent=Object.keys(opset).length;
+}
+function resetFilter(){
+  document.getElementById("fDevice").value="";
+  document.getElementById("fOp").value="";
+  document.getElementById("fResult").value="";
+  document.getElementById("fKey").value="";
+  renderTrace();
+}
+function exportTrace(){
+  var rows=getFiltered();
+  var head=["追溯码","采集时间","工位代号","设备编号","所属工序","工序名称","判据项","单位","标准下限","标准上限","实测值","偏差","结果","操作人","参数来源"];
+  var lines=[head.join(",")];
+  rows.forEach(function(r){
+    var c=traceCompute(r);
+    lines.push([r["追溯码"],r["采集时间"],r["工位代号"],r["设备编号"],r["所属工序"],r["工序名称"],
+      r["判据项"],(r["单位"]||""),r["下限"],r["上限"],r["实测值"],((c.dev>0?"+":"")+c.dev),
+      (c.ok?"合格":"超差"),(r["操作人"]||""),(r["参数来源"]||"")].join(","));
+  });
+  var blob=new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  var a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download="质量追溯记录_"+new Date().toISOString().slice(0,10)+".csv"; a.click();
+}
+</script>
+<script src="cloud.js"></script>
+<script src="cloud-bridge.js"></script>
+<script src="app-extra.js"></script>
+<script>
+/* ===================== 看板三栏方框：标题栏拖动 + 右下角缩放 + 复位（增量，不动原逻辑） ===================== */
+(function(){
+  var KEY = 'dash_layout_v1';
+  var saved = {}; try{ saved = JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){ saved = {}; }
+
+  function panels(){ return Array.prototype.slice.call(document.querySelectorAll('.main .panel')); }
+  function idOf(el, i){ return el.dataset.box || ('pnl'+i); }
+  function redraw(){ try{ if(typeof drawTrend==='function') drawTrend(); }catch(e){} }
+
+  function apply(el, s){
+    if(!s){ el.style.position=''; el.style.left=''; el.style.top=''; el.style.width='';
+      el.style.height=''; el.style.zIndex=''; el.classList.remove('floatd'); return; }
+    el.style.position='fixed'; el.style.left=s.left; el.style.top=s.top;
+    el.style.width=s.width; el.style.height=s.height; el.style.zIndex='30';
+    el.style.maxHeight='none'; el.classList.add('floatd');
+  }
+  function persist(el){
+    saved[idOf(el, panels().indexOf(el))] = {left:el.style.left, top:el.style.top,
+      width:el.style.width, height:el.style.height};
+    localStorage.setItem(KEY, JSON.stringify(saved));
+  }
+
+  function bind(){
+    panels().forEach(function(el, i){
+      var id = idOf(el, i); el.dataset.box = id;
+      if(saved[id]) apply(el, saved[id]);
+
+      if(!el.querySelector('.grip')){ var g=document.createElement('div'); g.className='grip';
+        g.title='按住拖动缩放'; el.appendChild(g); }
+
+      var hd = el.querySelector('h2');
+
+      /* 按住标题栏拖动 */
+      if(hd) hd.addEventListener('mousedown', function(e){
+        if(e.button!==0) return;
+        if(e.target.closest('select,input,button,a')) return;
+        e.preventDefault();
+        var r=el.getBoundingClientRect(), dx=e.clientX-r.left, dy=e.clientY-r.top;
+        el.style.position='fixed'; el.style.zIndex='30';
+        el.classList.add('floatd','dragging');
+        function mv(ev){ el.style.left=(ev.clientX-dx)+'px'; el.style.top=(ev.clientY-dy)+'px';
+          el.style.right='auto'; el.style.bottom='auto'; }
+        function up(){ document.removeEventListener('mousemove',mv); document.removeEventListener('mouseup',up);
+          el.classList.remove('dragging'); persist(el); redraw(); }
+        document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up);
+      });
+
+      /* 右下角缩放手柄 */
+      var grip = el.querySelector('.grip');
+      grip.addEventListener('mousedown', function(e){
+        e.preventDefault(); e.stopPropagation();
+        var r=el.getBoundingClientRect(), w0=r.width, h0=r.height, x0=e.clientX, y0=e.clientY;
+        el.style.position='fixed'; el.style.zIndex='30'; el.classList.add('floatd');
+        function mv(ev){ el.style.width=Math.max(220, w0+ev.clientX-x0)+'px';
+          el.style.height=Math.max(150, h0+ev.clientY-y0)+'px'; }
+        function up(){ document.removeEventListener('mousemove',mv); document.removeEventListener('mouseup',up);
+          persist(el); redraw(); }
+        document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up);
+      });
+
+      /* 双击标题 = 复位当前方框 */
+      if(hd) hd.addEventListener('dblclick', function(){
+        delete saved[id]; localStorage.setItem(KEY, JSON.stringify(saved));
+        apply(el, null); redraw();
+      });
+    });
+  }
+
+  window.resetDashLayout = function(){ localStorage.removeItem(KEY); location.reload(); };
+  bind();
+  window.addEventListener('resize', redraw);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+<view class="page">
+  <view class="banner {{ok ? 'ok' : 'ng'}}">
+    <text class="banner-icon">{{ok ? '✓' : '!'}}</text>
+    <text class="banner-title">{{title}}</text>
+    <text class="banner-sub">{{subtitle}}</text>
+  </view>
+
+  <view class="card detail">
+    <view class="row"><text class="k">追溯码</text><text class="v code">{{code}}</text></view>
+    <view class="row"><text class="k">工件 SN</text><text class="v">{{sn}}</text></view>
+    <view class="row"><text class="k">工序</text><text class="v">{{op}}</text></view>
+    <view class="row"><text class="k">判据项</text><text class="v wrap">{{criterion}}</text></view>
+    <view class="row"><text class="k">标准区间</text><text class="v">{{range}} {{unit}}</text></view>
+    <view class="row"><text class="k">实测值</text><text class="v strong">{{measured}} {{unit}}</text></view>
+    <view class="row"><text class="k">偏差</text><text class="v {{ok ? 'green' : 'red'}}">{{dev}}</text></view>
+  </view>
+
+  <button class="btn-primary" bindtap="again">继续录入</button>
+  <button class="btn-ghost" style="margin-top:20rpx" bindtap="goRecords">查看最近记录</button>
+</view>

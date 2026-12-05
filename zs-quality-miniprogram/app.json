@@ -1,0 +1,31 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/camera/camera",
+    "pages/records/records",
+    "pages/settings/settings",
+    "pages/result/result"
+  ],
+  "window": {
+    "navigationBarTitleText": "机电设备质量管控系统",
+    "navigationBarBackgroundColor": "#071426",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#050d1a",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#7fa8cc",
+    "selectedColor": "#00e5ff",
+    "backgroundColor": "#071426",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "数据录入" },
+      { "pagePath": "pages/camera/camera", "text": "过程拍照" },
+      { "pagePath": "pages/records/records", "text": "记录查询" },
+      { "pagePath": "pages/settings/settings", "text": "基础设置" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}
